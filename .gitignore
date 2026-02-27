@@ -1,0 +1,65 @@
+
+---
+
+## .gitignore
+
+```gitignore
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+dist/
+build/
+pip-wheel-metadata/
+.pytest_cache/
+.mypy_cache/
+.pytype/
+.pyre/
+.coverage
+htmlcov/
+.cache/
+
+# =========================
+# Virtual environments
+# =========================
+.venv/
+venv/
+ENV/
+env/
+
+# =========================
+# Environment variables / secrets
+# =========================
+.env
+.env.*
+*.pem
+*.key
+
+# =========================
+# VS Code
+# =========================
+.vscode/*
+
+# (opcional) Si querés compartir mcp.json con el equipo, NO lo ignores.
+# Si preferís que cada uno lo configure local:
+# .vscode/mcp.json
+
+# =========================
+# Node / npx cache (por si se genera)
+# =========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# =========================
+# OS junk
+# =========================
+.DS_Store
+Thumbs.db
