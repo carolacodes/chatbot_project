@@ -5,21 +5,73 @@ def last_general_variaciones() -> str:
       round(variacion_mensual::numeric, 3) AS var_mensual,
       round(variacion_interanual::numeric, 3) AS var_interanual
     FROM emae_variaciones
-    ORDER BY fecha DESC
+    ORDER BY fecha DESC, variacion_interanual DESC
     LIMIT 1;
     """.strip()
 
 
 def last_by_sector(limit: int = 10) -> str:
     return f"""
+    WITH base AS (
+      SELECT
+        e.fecha::date AS fecha,
+        to_char(e.fecha AT TIME ZONE 'UTC', 'YYYY-MM') AS periodo,
+        d.sector,
+        e.id_sector,
+        e.valor::numeric AS valor
+      FROM emae e
+      JOIN dicc_emae d ON d.id_sector = e.id_sector
+    ),
+    lagged AS (
+      SELECT
+        fecha,
+        periodo,
+        sector,
+        valor,
+        LAG(valor) OVER (PARTITION BY id_sector ORDER BY periodo ASC) as v_prev,
+        LAG(valor, 12) OVER (PARTITION BY id_sector ORDER BY periodo ASC) as v_prev_ia
+      FROM base
+    )
     SELECT
-      to_char(e.fecha::date, 'YYYY-MM') AS periodo,
-      d.sector,
-      round(e.valor::numeric, 3) AS valor
-    FROM emae e
-    JOIN dicc_emae d ON d.id_sector = e.id_sector
-    WHERE e.fecha = (SELECT max(fecha) FROM emae)
-    ORDER BY e.valor DESC
+      periodo,
+      sector,
+      round(((valor / v_prev) - 1) * 100, 3) AS var_mensual_pct,
+      round(((valor / v_prev_ia) - 1) * 100, 3) AS var_interanual_pct
+    FROM lagged
+    WHERE fecha = (SELECT max(fecha) FROM emae)
+    ORDER BY var_mensual_pct DESC NULLS LAST
+    LIMIT {int(limit)};
+    """.strip()
+
+
+def sector_time_series(sector: str, limit: int = 60) -> str:
+    return f"""
+    WITH base AS (
+      SELECT
+        to_char(e.fecha AT TIME ZONE 'UTC', 'YYYY-MM') AS periodo,
+        d.sector,
+        e.id_sector,
+        e.valor::numeric AS valor
+      FROM emae e
+      JOIN dicc_emae d ON d.id_sector = e.id_sector
+      WHERE d.sector ILIKE '%{sector}%'
+    ),
+    lagged AS (
+      SELECT
+        periodo,
+        sector,
+        valor,
+        LAG(valor) OVER (PARTITION BY id_sector ORDER BY periodo ASC) as v_prev,
+        LAG(valor, 12) OVER (PARTITION BY id_sector ORDER BY periodo ASC) as v_prev_ia
+      FROM base
+    )
+    SELECT
+      periodo,
+      sector,
+      round(((valor / v_prev) - 1) * 100, 3) AS var_mensual_pct,
+      round(((valor / v_prev_ia) - 1) * 100, 3) AS var_interanual_pct
+    FROM lagged
+    ORDER BY periodo DESC
     LIMIT {int(limit)};
     """.strip()
 

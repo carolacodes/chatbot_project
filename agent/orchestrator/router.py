@@ -8,11 +8,21 @@ def route_question_to_json(question: str) -> RouteDecision:
     devuelve una decisión estructurada (JSON) sobre dominio, modo e intent.
     """
     q = question.strip().lower()
+
+    # --- Saludos / Conversacional
+    if q in {"hola", "buenas", "buen dia", "buen día", "buenas tardes", "buenas noches"}:
+        return RouteDecision(domain="emae", mode="conversational", intent="greeting", limit=1)
+    if any(k in q for k in ["ayuda", "qué sos", "que sos", "quien sos", "quién sos", "qué podés hacer", "que podes hacer"]):
+        return RouteDecision(domain="emae", mode="conversational", intent="help", limit=1)
+    if any(k in q for k in ["que es emae", "qué es emae", "que es el emae", "qué es el emae", "quien calcula", "quién calcula"]):
+        return RouteDecision(domain="emae", mode="conversational", intent="definition", limit=1)
+
     # --- extraer año (ej: 2024)
     year = None
     m_year = re.search(r"\b(19\d{2}|20\d{2})\b", q)
     if m_year:
         year = int(m_year.group(1))
+
     # --- Detectar si el usuario pide serie temporal de un sector
     # Ej: "serie de industria manufacturera", "evolución del sector X", etc.
     m = re.search(r"(serie|evoluci[oó]n|hist[oó]rico|tendencia)\s+(del\s+)?sector\s+(.*)$", q)

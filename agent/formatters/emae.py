@@ -70,12 +70,12 @@ def format_last_by_sector(rows: List[Dict[str, Any]]) -> str:
         return "No encontré datos por sector en emae."
 
     periodo = rows[0].get("periodo") or rows[0].get("fecha") or "N/A"
-    out = [f"📅 Período: {periodo}", "\n📊 Top sectores por nivel (valor):"]
+    out = [f"📅 Período: {periodo}", "\n📊 Ranking de Sectores (Variación Mensual):"]
     for r in rows[:10]:
         sector = r.get("sector", "N/A")
-        valor = _num(r.get("valor"))
+        valor = _num(r.get("var_mensual_pct"))
         if valor is None:
-            out.append(f"- {sector}: (sin valor)")
+            out.append(f"- {sector}: (sin datos de variación)")
         else:
-            out.append(f"- {sector}: {valor:.3f}")
+            out.append(f"- {sector}: {valor:.3f}%")
     return "\n".join(out)

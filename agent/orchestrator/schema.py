@@ -2,7 +2,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 Domain = Literal["emae"]
-Mode = Literal["template", "free_sql"]
+Mode = Literal["template", "free_sql", "conversational"]
 
 Intent = Literal[
     "last_general",
@@ -10,6 +10,10 @@ Intent = Literal[
     "top_by_level",
     "sector_time_series",
     "list_sectors",
+    "greeting",
+    "help",
+    "definition",
+    "unknown",
 ]
 
 class RouteDecision(BaseModel):

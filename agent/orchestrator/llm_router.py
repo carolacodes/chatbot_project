@@ -4,46 +4,29 @@ from typing import Optional
 from langchain_groq import ChatGroq
 from agent.orchestrator.schema import RouteDecision
 from agent.orchestrator.router import route_question_to_json  # fallback heurístico
-
-
-SYSTEM = """Sos un router de un chatbot económico.
-Devolvé SOLO un JSON válido con esta estructura:
-{
-  "domain": "emae",
-  "mode": "template" | "free_sql",
-  "intent": "last_general" | "ranking_top_bottom" | "top_by_level" | "sector_time_series" | null,
-  "sector": string | null,
-  "year": number | null,
-  "limit": number
-}
-
-Reglas:
-- Si la pregunta coincide con una intención típica (último dato general, ranking suben/bajan, top por nivel, serie de un sector), usá mode="template" e intent correspondiente.
-- Si es una pregunta rara/no típica, usá mode="free_sql" e intent=null.
-- Si el usuario menciona un año (ej 2024), setear "year".
-- "limit" default 10 (o 20 ranking; 60 series).
-No incluyas texto extra.
-"""
+from agent.prompts import ORCHESTRATOR_SYSTEM_PROMPT
+from agent.settings import settings
 
 
 def make_orchestrator_llm():
-    model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
-    return ChatGroq(model=model, temperature=0)
+    return ChatGroq(model=settings.groq_model, temperature=0, api_key=settings.groq_api_key)
 
 
-def route_with_llm(question: str) -> RouteDecision:
+def route_with_llm(question: str, chat_history: Optional[list] = None) -> RouteDecision:
     llm = make_orchestrator_llm()
 
-    # Structured output usando tu Pydantic model (RouteDecision)
+    messages = [("system", ORCHESTRATOR_SYSTEM_PROMPT)]
+    if chat_history:
+        for msg in chat_history:
+            messages.append((msg["role"], msg["content"]))
+            
+    messages.append(("human", question))
+
     try:
         structured = llm.with_structured_output(RouteDecision)
-        decision: RouteDecision = structured.invoke(
-            [
-                ("system", SYSTEM),
-                ("human", question),
-            ]
-        )
+        decision: RouteDecision = structured.invoke(messages)
         return decision
-    except Exception:
+    except Exception as e:
         # fallback seguro: reglas heurísticas (nunca te deja sin respuesta)
+        print(f"\n⚠️ Error en LLM Router: {e}. Usando fallback heurístico.")
         return route_question_to_json(question)

@@ -22,8 +22,8 @@ def forbid_dangerous(sql: str) -> str:
 
 def ensure_select_only(sql: str) -> str:
     s = sql.strip().lower()
-    if not s.startswith("select") and not s.startswith("with"):
-        raise ValueError("SQL inválido: solo se permiten SELECT o WITH.")
+    if not (s.startswith("select") or s.startswith("with")):
+        raise ValueError("SQL inválido: solo se permite SELECT o WITH.")
     return sql
 
 def ensure_limit(sql: str, default_limit: int = 200) -> str:
